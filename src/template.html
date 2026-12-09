@@ -289,9 +289,7 @@ code{background:var(--bg);border:1px solid var(--line);border-radius:3px;padding
       <div class="inner">
         <textarea id="custom" rows="4" spellcheck="false" placeholder="垃圾=lè sè&#10;一般=yì bān" aria-label="自訂讀音規則"></textarea>
         <div id="ruleMsg"></div>
-        <p class="hint">一行一條：<code>詞=拼音</code>，音節用空格分開。聲調可以直接打數字：<code>le4 se4</code> 會變成 lè sè，ü 用 v 打（<code>nv3</code> → nǚ）。你寫的規則優先於所有內建規則（包括 GoodTeacher 的語境規則）。</p>
-        <details class="sub"><summary>看內建規則</summary>
-          <div class="inner"><pre class="rules" id="builtin"></pre></div></details>
+        <p class="hint">一行一條：<code>詞=拼音</code>，音節用空格分開。聲調可以直接打數字：<code>le4 se4</code> 會變成 lè sè，ü 用 v 打（<code>nv3</code> → nǚ）。你寫的規則優先於所有內建規則。</p>
       </div>
     </details>
   </section>
@@ -726,8 +724,6 @@ code{background:var(--bg);border:1px solid var(--line);border-radius:3px;padding
   };
 
   $('#btnResetManual').onclick = () => { state.manual = {}; save(); render(); toast('已還原全部手動修改'); };
-  $('#builtin').textContent = Engine.BUILTIN_RULES.trim() +
-    '\n\n# 另外內建 GoodTeacher 字體的語境規則 ' + Engine.GT_COUNT + ' 條\n# （一／不變調、子、行、長、重、了、得、和、個、相…看前後字決定讀音）';
   if (state.custom.trim()) $('#rulesBox').open = true;
 
   const segs = [...document.querySelectorAll('.seg[data-key]')];
