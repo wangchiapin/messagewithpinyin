@@ -61,7 +61,15 @@ textarea:focus,input:focus{outline:2px solid var(--ink);outline-offset:1px}
 .boxlab{display:flex;justify-content:space-between;align-items:baseline;margin:14px 0 8px;font-size:14px;font-weight:600;color:var(--body)}
 .boxlab:first-of-type{margin-top:0}
 .note{font-size:13px;color:var(--muted);margin-left:auto}
-.blockset{margin-top:22px;padding-top:6px;border-top:1px solid var(--rule)}
+.blockset{margin-top:10px;padding-top:2px;border-top:1px solid var(--rule)}
+#imgBox .group{margin-top:8px}
+#imgBox .group>.lab{margin-bottom:4px}
+#imgBox .check{margin-top:8px}
+#imgBox .signtext{margin-top:6px;padding:7px 10px}
+#imgBox .colors{margin-top:6px}
+#imgBox .row{margin-top:8px}
+#imgBox .seg button{min-height:40px;padding:6px 4px}
+details[open]>summary{padding-bottom:10px;margin-bottom:12px}
 #box2 textarea{margin-top:0}
 .signtext{display:block;width:100%;box-sizing:border-box;margin-top:10px;padding:10px 12px;font:14.5px var(--sans);color:var(--ink);background:var(--field);border:1px solid var(--line);border-radius:4px}
 .colors{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:12px;font-size:14px;color:var(--ink)}
@@ -149,9 +157,9 @@ code{background:var(--bg);border:1px solid var(--line);border-radius:3px;padding
   /* 底部按鈕列：五顆同樣的大按鈕排成一排 */
   .bar .in{grid-template-columns:repeat(5,1fr);gap:10px}
   .big2,.small3{display:contents}
-  .bar .btn.link{border:1.5px solid var(--ink);background:var(--field);border-radius:4px;min-height:52px;
+  .bar .btn,.bar .btn.link{border:0;background:var(--ink);color:#fff;border-radius:4px;min-height:52px;
     font:700 16.5px var(--sans);letter-spacing:.06em;text-decoration:none;padding:0}
-  .bar .btn.link:active{background:var(--panel);color:var(--ink)}
+  .bar .btn:active,.bar .btn.link:active{background:var(--ink-d);color:#fff}
   #btnCopyTxt{order:1} #btnShareTxt{order:2} #btnCopyImg{order:3} #btnDownload{order:4} #btnShareImg{order:5}
 }
 @media (max-width:380px){ h1{font-size:38px} .wrap{padding:0 18px} .bar{padding-left:18px;padding-right:18px} }
@@ -229,8 +237,7 @@ code{background:var(--bg);border:1px solid var(--line);border-radius:3px;padding
       <div class="seg" data-key="ratio">
         <button type="button" data-val="auto">自動</button><button type="button" data-val="1x1">正方 1:1</button>
         <button type="button" data-val="4x5">直式 4:5</button><button type="button" data-val="9x16">限動 9:16</button>
-      </div>
-      <p class="hint">自動＝依文字長度；其他尺寸依 IG 標準</p></div>
+      </div></div>
     <label class="check" id="guideLab"><input type="checkbox" id="guide"> 顯示 IG 參考線（灰色區域在 IG 可能會被蓋住）</label>
     <div class="group"><span class="lab">顏色（透明底傳到通訊軟體可能變成白底或黑底）</span>
       <div class="seg" data-key="theme">
@@ -244,9 +251,9 @@ code{background:var(--bg);border:1px solid var(--line);border-radius:3px;padding
     <input type="text" id="signText" class="signtext" maxlength="40" spellcheck="false" placeholder="例：@你的帳號" aria-label="署名文字">
 
     <div class="blockset">
-    <div class="group" id="blockSelGroup" hidden><span class="lab">以下設定要調整哪一個文字框</span>
-      <div class="seg" id="blockSel"><button type="button" data-val="0">文字框 1</button><button type="button" data-val="1">文字框 2</button></div></div>
-    <div class="row" style="margin-top:14px"><button class="mini" id="btnCenterX" type="button">左右置中</button><button class="mini" id="btnCenterY" type="button">上下置中</button><button class="mini" id="btnCenter" type="button">全部置中</button><button class="mini" id="btnLeft" type="button">靠左</button></div>
+    <div class="group" id="blockSelGroup" hidden><span class="lab">以下設定要調整哪個文字框</span>
+      <div class="seg" id="blockSel"><button type="button" data-val="0">文字框 1</button><button type="button" data-val="1">文字框 2</button><button type="button" data-val="all">全部文字框</button></div></div>
+    <div class="row"><button class="mini" id="btnCenterX" type="button">左右置中</button><button class="mini" id="btnCenterY" type="button">上下置中</button><button class="mini" id="btnCenter" type="button">全部置中</button><button class="mini" id="btnLeft" type="button">靠左</button></div>
     <div class="group"><span class="lab">文字大小</span>
       <div class="seg" data-key="size">
         <button type="button" data-val="s">小</button><button type="button" data-val="m">中</button><button type="button" data-val="l">大</button>
@@ -626,7 +633,7 @@ code{background:var(--bg);border:1px solid var(--line);border-radius:3px;padding
     const two = state.blocks.length > 1;
     $('#box2').hidden = !two; $('#lab1').hidden = !two; $('#btnAdd').hidden = two; $('#activeNote').hidden = !two;
     $('#blockSelGroup').hidden = !two;
-    $('#textColors').hidden = state.blocks[curBlock].colorOn !== 'on';
+    $('#textColors').hidden = state.blocks[Math.max(curBlock, 0)].colorOn !== 'on';
     document.querySelectorAll('.boxlab').forEach((el, k) => el.style.color = two && k === activeBox ? 'var(--ink)' : '');
     analyses = state.blocks.map(b => b.text.trim() ? Engine.analyze(b.text, state.custom, state.manual) : null);
     analysis = analyses.find(a => a) || Engine.analyze('', state.custom, state.manual);
@@ -717,17 +724,18 @@ code{background:var(--bg);border:1px solid var(--line);border-radius:3px;padding
   if (state.custom.trim()) $('#rulesBox').open = true;
 
   const segs = [...document.querySelectorAll('.seg[data-key]')];
-  const segVal = key => BLOCK_KEYS.includes(key) ? state.blocks[curBlock][key] : state.s[key];
+  const ref = () => state.blocks[Math.max(curBlock, 0)], targets = () => curBlock < 0 ? state.blocks : [state.blocks[curBlock]];
+  const segVal = key => BLOCK_KEYS.includes(key) ? ref()[key] : state.s[key];
   function syncSeg() {
     segs.forEach(seg => seg.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(String(segVal(seg.dataset.key)) === b.dataset.val))));
-    $('#blockSel').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.val === String(curBlock))));
-    const b = state.blocks[curBlock]; $('#cHan').value = b.han; $('#cPy').value = b.pyc;
+    $('#blockSel').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.val === (curBlock < 0 ? 'all' : String(curBlock)))));
+    const b = ref(); $('#cHan').value = b.han; $('#cPy').value = b.pyc;
   }
   segs.forEach(seg => {
     const key = seg.dataset.key;
     seg.addEventListener('click', e => {
       const btn = e.target.closest('button'); if (!btn) return;
-      if (BLOCK_KEYS.includes(key)) state.blocks[curBlock][key] = btn.dataset.val;
+      if (BLOCK_KEYS.includes(key)) targets().forEach(b => { b[key] = btn.dataset.val; });
       else {
         state.s[key] = btn.dataset.val;
         if (key === 'ratio') state.blocks.forEach(b => { b.px = 0; b.py = 0; });
@@ -737,14 +745,14 @@ code{background:var(--bg);border:1px solid var(--line);border-radius:3px;padding
   });
   $('#blockSel').addEventListener('click', e => {
     const btn = e.target.closest('button'); if (!btn) return;
-    curBlock = Math.min(+btn.dataset.val, state.blocks.length - 1); syncSeg(); render();
+    curBlock = btn.dataset.val === 'all' ? -1 : Math.min(+btn.dataset.val, state.blocks.length - 1); syncSeg(); render();
   });
   syncSeg();
   const guide = $('#guide'); guide.checked = !!state.s.guide;
   guide.onchange = () => { state.s.guide = guide.checked; save(); updateGuide(); };
   { const el = $('#cBg'); el.value = state.s.customBg; el.addEventListener('input', () => { state.s.customBg = el.value; save(); render(); }); }
   [['cHan', 'han'], ['cPy', 'pyc']].forEach(([id, k]) => {
-    $('#' + id).addEventListener('input', e => { state.blocks[curBlock][k] = e.target.value; save(); render(); });
+    $('#' + id).addEventListener('input', e => { targets().forEach(b => { b[k] = e.target.value; }); save(); render(); });
   });
   const signText = $('#signText'); signText.value = state.s.signText;
   signText.addEventListener('input', () => { state.s.signText = signText.value; save(); render(); });
@@ -791,11 +799,13 @@ code{background:var(--bg);border:1px solid var(--line);border-radius:3px;padding
   window.addEventListener('mousemove', e => { if (drag) dragMove(e.clientX, e.clientY); });
   window.addEventListener('mouseup', dragEnd);
   // 置中：算出這個文字框要放到圖片正中間需要的位移
-  const centerY = b => { const l = lay[curBlock], h = RATIO_H[state.s.ratio]; b.py = (l && h) ? ((h - l.contentH) / 2 - l.cy0) / h : 0; };
-  $('#btnCenter').onclick = () => { const b = state.blocks[curBlock]; b.px = 0; centerY(b); save(); render(); toast('文字已置中'); };
-  $('#btnCenterX').onclick = () => { const b = state.blocks[curBlock]; b.px = 0; if (!RATIO_H[state.s.ratio]) b.autoCenter = true; save(); render(); toast('已左右置中'); };
-  $('#btnLeft').onclick = () => { state.blocks[curBlock].autoCenter = false; save(); render(); toast('已靠左'); };
-  $('#btnCenterY').onclick = () => { centerY(state.blocks[curBlock]); save(); render(); toast('已上下置中'); };
+  // 置中：算出這個文字框要放到圖片正中間需要的位移（選「全部文字框」時，上下方向回到預設排法，避免疊在一起）
+  const centerY = (b, i) => { const l = lay[i], h = RATIO_H[state.s.ratio]; b.py = (l && h && curBlock >= 0) ? ((h - l.contentH) / 2 - l.cy0) / h : 0; };
+  const eachTarget = fn => { (curBlock < 0 ? state.blocks.map((b, i) => [b, i]) : [[state.blocks[curBlock], curBlock]]).forEach(([b, i]) => fn(b, i)); };
+  $('#btnCenter').onclick = () => { eachTarget((b, i) => { b.px = 0; centerY(b, i); }); save(); render(); toast('文字已置中'); };
+  $('#btnCenterX').onclick = () => { eachTarget(b => { b.px = 0; if (!RATIO_H[state.s.ratio]) b.autoCenter = true; }); save(); render(); toast('已左右置中'); };
+  $('#btnLeft').onclick = () => { eachTarget(b => { b.autoCenter = false; }); save(); render(); toast('已靠左'); };
+  $('#btnCenterY').onclick = () => { eachTarget((b, i) => centerY(b, i)); save(); render(); toast('已上下置中'); };
 
   /* ---------- 點字換讀音 ---------- */
   cv.addEventListener('click', e => {
