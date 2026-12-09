@@ -139,6 +139,20 @@ code{background:var(--bg);border:1px solid var(--line);border-radius:3px;padding
 #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 
 #pvMirror{display:none}
+/* 訂閱者登入與鎖頭 */
+.acct{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:8px;font-size:13px;color:var(--muted);margin:0 0 6px}
+.acct .mini{margin:0}
+#acctInfo{text-align:right}
+#acctInfo a{color:var(--accent)}
+body.free .pro-lock::after{content:' 🔒';font-size:.85em}
+body.free #custom,body.free #signText{cursor:pointer;background:var(--panel)}
+#gate{position:fixed;inset:0;background:rgba(27,40,64,.45);z-index:25;display:flex;align-items:center;justify-content:center;padding:20px}
+#gate .gate-card{width:100%;max-width:420px;background:var(--bg);border-radius:8px;padding:24px}
+#gate h3{margin:0 0 10px;font:800 20px var(--sans);color:var(--ink)}
+#gate p{margin:0 0 16px;font-size:15px;line-height:1.6;color:var(--body)}
+#gate .gate-btns{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
+#gate .gate-btns button,#gate .gate-btns a{border:1.5px solid var(--ink);background:var(--field);color:var(--ink);border-radius:4px;min-height:44px;padding:0 16px;font:700 15px var(--sans);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}
+#gate .gate-btns .go{background:var(--ink);color:#fff}
 /* 電腦版：全版面，輸入與預覽左右兩欄 */
 @media (min-width:900px){
   .wrap{max-width:none;padding:0 40px}
@@ -168,6 +182,13 @@ code{background:var(--bg);border:1px solid var(--line);border-radius:3px;padding
 <body>
 <div class="wrap">
   <header>
+    <div class="acct" id="acct">
+      <span id="acctInfo" hidden></span>
+      <span id="syncMsg"></span>
+      <button class="mini" id="btnSync" type="button" hidden>雲端同步：關</button>
+      <button class="mini" id="btnLogin" type="button">訂閱者登入</button>
+      <button class="mini" id="btnLogout" type="button" hidden>登出</button>
+    </div>
     <p class="eyebrow">華語老師的教學小工具</p>
     <h1>漢字加<em>拼音</em>。</h1>
   </header>
@@ -188,7 +209,7 @@ code{background:var(--bg);border:1px solid var(--line);border-radius:3px;padding
       <button class="mini" id="btnToTrad" type="button">轉成繁體</button>
       <button class="mini" id="btnToSimp" type="button">转成简体</button>
     </div>
-    <div class="row"><button class="mini" id="btnAdd" type="button">＋增加文字框</button></div>
+    <div class="row"><button class="mini pro-lock" id="btnAdd" type="button">＋增加文字框</button></div>
     <div class="group">
       <div class="seg" data-key="script">
         <button type="button" data-val="pinyin">拼音</button><button type="button" data-val="zhuyin">注音</button>
@@ -241,14 +262,14 @@ code{background:var(--bg);border:1px solid var(--line);border-radius:3px;padding
     <div class="group"><span class="lab">顏色（透明底傳到通訊軟體可能變成白底或黑底）</span>
       <div class="seg" data-key="theme">
         <button type="button" data-val="cream">米黃</button><button type="button" data-val="white">白底</button>
-        <button type="button" data-val="jade">青綠</button><button type="button" data-val="dark">深色</button><button type="button" data-val="clear">透明</button><button type="button" data-val="custom">自選</button>
+        <button type="button" data-val="jade">青綠</button><button type="button" data-val="dark">深色</button><button type="button" data-val="clear">透明</button><button type="button" class="pro-lock" data-val="custom">自選</button>
       </div>
       <div class="colors" id="customColors" hidden>
         <label>底色 <input type="color" id="cBg"></label>
       </div></div>
     <label class="check"><input type="checkbox" id="sign"> 圖片下方加上署名</label>
     <div class="row" id="signRow" hidden><button class="mini" id="btnSignReset" type="button">署名回到預設位置</button></div>
-    <input type="text" id="signText" class="signtext" maxlength="40" spellcheck="false" placeholder="例：@你的帳號" aria-label="署名文字">
+    <input type="text" id="signText" class="signtext pro-lock-field" maxlength="40" spellcheck="false" placeholder="例：@你的帳號" aria-label="署名文字">
 
     <div class="blockset">
     <div class="group" id="blockSelGroup" hidden><span class="lab">以下設定要調整哪個文字框</span>
@@ -272,7 +293,7 @@ code{background:var(--bg);border:1px solid var(--line);border-radius:3px;padding
       </div></div>
     <div class="group"><span class="lab">文字顏色</span>
       <div class="seg" data-key="colorOn">
-        <button type="button" data-val="off">跟著底色自動配</button><button type="button" data-val="on">自選</button>
+        <button type="button" data-val="off">跟著底色自動配</button><button type="button" class="pro-lock" data-val="on">自選</button>
       </div>
       <div class="colors" id="textColors" hidden>
         <label>漢字 <input type="color" id="cHan"></label>
@@ -285,7 +306,7 @@ code{background:var(--bg);border:1px solid var(--line);border-radius:3px;padding
 
   <section class="card" id="rulesCard">
     <details id="rulesBox">
-      <summary><span>自訂讀音規則</span><span class="no">05 / 05</span></summary>
+      <summary><span class="pro-lock">自訂讀音規則</span><span class="no">05 / 05</span></summary>
       <div class="inner">
         <textarea id="custom" rows="4" spellcheck="false" placeholder="垃圾=lè sè&#10;一般=yì bān" aria-label="自訂讀音規則"></textarea>
         <div id="ruleMsg"></div>
@@ -328,11 +349,18 @@ code{background:var(--bg);border:1px solid var(--line);border-radius:3px;padding
       <button id="shOk" type="button" disabled>確認</button>
     </div>
     <div id="shPreview">數字代表聲調：1 2 3 4，輕聲打 5 或不打；ü 用 v（nv3 → nǚ）</div>
-    <label class="check" style="margin-top:6px"><input type="checkbox" id="shAlways"> 之後這個字都這樣讀（存成自訂規則）</label>
+    <label class="check pro-lock" style="margin-top:6px"><input type="checkbox" id="shAlways"> 之後這個字都這樣讀（存成自訂規則）</label>
     <div class="sheet-foot">
       <button class="mini" id="shReset" type="button" hidden>還原預設讀音</button>
       <button class="mini" id="shClose" type="button" style="margin-left:auto">關閉</button>
     </div>
+  </div>
+</div>
+<div id="gate" hidden role="dialog" aria-modal="true" aria-label="訂閱功能">
+  <div class="gate-card">
+    <h3 id="gateTitle">這是訂閱功能</h3>
+    <p id="gateMsg"></p>
+    <div class="gate-btns" id="gateBtns"></div>
   </div>
 </div>
 <div id="toast" role="status"></div>
@@ -370,7 +398,12 @@ code{background:var(--bg);border:1px solid var(--line);border-radius:3px;padding
       }
     }
   } catch (e) {}
-  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} };
+  let PRO = false;   // 訂閱中（或管理員）才是 true；免費版輸出時不套用訂閱功能
+  const effS = () => PRO ? state.s : Object.assign({}, state.s, { theme: state.s.theme === 'custom' ? 'cream' : state.s.theme, signText: DEFAULTS.signText });
+  const effBlocks = () => PRO ? state.blocks : [Object.assign({}, state.blocks[0], { colorOn: 'off' })];
+  const effCustom = () => PRO ? state.custom : '';
+  let onSaved = () => {};   // 訂閱者雲端同步：每次存檔後通知（下面設定）
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} onSaved(); };
 
   /* ---------- 畫圖 ---------- */
   // 聲調顏色（一聲紅、二聲橘、三聲綠、四聲藍、輕聲灰），深色底用較亮的版本
@@ -408,7 +441,7 @@ code{background:var(--bg);border:1px solid var(--line);border-radius:3px;padding
       cv2.style.setProperty('--r', cv.width / cv.height);
       ctx2.clearRect(0, 0, cv2.width, cv2.height); ctx2.drawImage(cv, 0, 0);
     }
-    $('#stage2').classList.toggle('clear', state.s.theme === 'clear');
+    $('#stage2').classList.toggle('clear', effS().theme === 'clear');
     const g = $('#guideBox'), g2 = $('#guideBox2');
     g2.hidden = g.hidden; g2.innerHTML = g.innerHTML;
   }
@@ -416,7 +449,7 @@ code{background:var(--bg);border:1px solid var(--line);border-radius:3px;padding
 
   const BLOCK_GAP = 70;   // 兩個文字框之間的距離
   function draw() {
-    const s = state.s;
+    const s = effS();
     let T = THEMES[s.theme] || THEMES.cream;
     const customDark = s.theme === 'custom' && lum(s.customBg) < 0.45;
     if (s.theme === 'custom') T = customDark
@@ -505,7 +538,7 @@ code{background:var(--bg);border:1px solid var(--line);border-radius:3px;padding
     }
 
     const L = [];
-    state.blocks.forEach((b, i) => { if (b.text.trim() && analyses[i]) L.push(layoutBlock(b, analyses[i], i)); });
+    effBlocks().forEach((b, i) => { if (b.text.trim() && analyses[i]) L.push(layoutBlock(b, analyses[i], i)); });
     const signH = signOn ? 84 : 0;
     const sumH = L.reduce((a, m) => a + m.rawH, 0) + Math.max(L.length - 1, 0) * BLOCK_GAP;
     const H0 = Math.max(Math.round(PAD * 2 + signH + sumH), 300);
@@ -633,15 +666,15 @@ code{background:var(--bg);border:1px solid var(--line);border-radius:3px;padding
 
   /* ---------- 更新畫面 ---------- */
   function render() {
-    $('.stage').classList.toggle('clear', state.s.theme === 'clear');
-    $('#customColors').hidden = state.s.theme !== 'custom';
-    const two = state.blocks.length > 1;
+    $('.stage').classList.toggle('clear', effS().theme === 'clear');
+    $('#customColors').hidden = !PRO || state.s.theme !== 'custom';
+    const two = PRO && state.blocks.length > 1;
     $('#box2').hidden = !two; $('#lab1').hidden = !two; $('#btnAdd').hidden = two;
     $('#blockSelGroup').hidden = !two;
-    $('#textColors').hidden = state.blocks[Math.max(curBlock, 0)].colorOn !== 'on';
+    $('#textColors').hidden = !PRO || state.blocks[Math.max(curBlock, 0)].colorOn !== 'on';
     document.querySelectorAll('.boxlab').forEach((el, k) => el.style.color = two && k === activeBox ? 'var(--ink)' : '');
-    analyses = state.blocks.map(b => b.text.trim() ? Engine.analyze(b.text, state.custom, state.manual) : null);
-    analysis = analyses.find(a => a) || Engine.analyze('', state.custom, state.manual);
+    analyses = effBlocks().map(b => b.text.trim() ? Engine.analyze(b.text, effCustom(), state.manual) : null);
+    analysis = analyses.find(a => a) || Engine.analyze('', effCustom(), state.manual);
     const empty = !analyses.some(a => a);
     $('#empty').hidden = !empty; cv.hidden = empty;
     if (empty) { $('#tooLong').hidden = true; $('#bar').classList.remove('noimg'); }
@@ -678,11 +711,12 @@ code{background:var(--bg);border:1px solid var(--line);border-radius:3px;padding
     el.addEventListener('focus', () => { activeBox = k; render(); });
   });
   custom.value = state.custom;
-  $('#btnAdd').onclick = () => { state.blocks.push(newBlock()); curBlock = 1; activeBox = 1; save(); syncSeg(); render(); srcs[1].focus(); };
+  $('#btnAdd').onclick = () => { if (!PRO) return gate('第二個文字框'); state.blocks.push(newBlock()); curBlock = 1; activeBox = 1; save(); syncSeg(); render(); srcs[1].focus(); };
   $('#btnDel2').onclick = () => {
     state.blocks.length = 1; srcs[1].value = ''; curBlock = 0; activeBox = 0; save(); syncSeg(); render();
   };
-  custom.addEventListener('input', () => { state.custom = custom.value; save(); schedule(); });
+  custom.addEventListener('input', () => { if (!PRO) return; state.custom = custom.value; save(); schedule(); });
+  custom.addEventListener('click', () => { if (!PRO) { custom.blur(); gate('自訂讀音規則'); } });
   $('#btnSample').onclick = () => { setActiveText('你好，我是Ben。\n我是台灣人，我住在台北。\n今天天氣很好，我們一起去吃飯吧！'); save(); render(); };
   $('#btnClear').onclick = () => { setActiveText(''); save(); render(); curSrc().focus(); };
   /* ---------- 一鍵簡繁轉換 ---------- */
@@ -738,6 +772,7 @@ code{background:var(--bg);border:1px solid var(--line);border-radius:3px;padding
     const key = seg.dataset.key;
     seg.addEventListener('click', e => {
       const btn = e.target.closest('button'); if (!btn) return;
+      if (!PRO && ((key === 'theme' && btn.dataset.val === 'custom') || (key === 'colorOn' && btn.dataset.val === 'on'))) return gate('文字、拼音、底圖的顏色自選');
       if (BLOCK_KEYS.includes(key)) targets().forEach(b => { b[key] = btn.dataset.val; });
       else {
         state.s[key] = btn.dataset.val;
@@ -758,7 +793,8 @@ code{background:var(--bg);border:1px solid var(--line);border-radius:3px;padding
     $('#' + id).addEventListener('input', e => { targets().forEach(b => { b[k] = e.target.value; }); save(); render(); });
   });
   const signText = $('#signText'); signText.value = state.s.signText;
-  signText.addEventListener('input', () => { state.s.signText = signText.value; save(); render(); });
+  signText.addEventListener('input', () => { if (!PRO) return; state.s.signText = signText.value; save(); render(); });
+  signText.addEventListener('click', () => { if (!PRO) { signText.blur(); gate('自訂署名'); } });
   const sign = $('#sign'); sign.checked = !!state.s.sign;
   sign.onchange = () => { state.s.sign = sign.checked; save(); render(); };
 
@@ -875,6 +911,7 @@ code{background:var(--bg);border:1px solid var(--line);border-radius:3px;padding
   shOk.onclick = () => { const t = typedPinyin(); if (t.ok) choose(t.py); };
   function choose(c) {
     if (!cur) return;
+    if ($('#shAlways').checked && !PRO) { $('#shAlways').checked = false; closeSheet(); gate('自訂讀音規則（之後這個字都這樣讀）'); return; }
     if ($('#shAlways').checked) {
       const lines = custom.value.split('\n').filter(l => !l.trim().startsWith(cur.text + '='));
       lines.push(cur.text + '=' + c);
@@ -926,8 +963,163 @@ code{background:var(--bg);border:1px solid var(--line);border-radius:3px;padding
   };
   $('#btnDownload').onclick = async () => { const blob = await getBlob(); if (blob) { download(blob); toast('已下載圖片'); } };
 
+  /* ---------- 訂閱者登入、訂閱判斷、雲端同步 ----------
+     免費版不載入 Firebase，頁面照常只存在這台瀏覽器；按「訂閱者登入」（或上次登入過）才載入。
+     訂閱資料在中央專案 subscription-48d3c：site_plans/{uid}（方案與到期日，只有管理員能寫）。
+     訂閱者的設定存在 pinyin_settings/{uid}（規則：只有本人且訂閱中能讀寫）。文字框裡的內容不上傳。 */
+  const PORTAL = 'https://wangchiapin.github.io/cadadiaunosminutos-share-zone/';
+  const ADMIN_EMAIL = 'a2224907@gmail.com', PLAN_OK = ['month', 'year', 'trial', 'pro'];
+  const FB = 'https://www.gstatic.com/firebasejs/12.17.1/';
+  const CENTRAL = { apiKey: 'AIzaSyCHZz8Hh7m45bJfZC9aK_f_NvUD-aUeuzU', authDomain: 'subscription-48d3c.firebaseapp.com', projectId: 'subscription-48d3c',
+    storageBucket: 'subscription-48d3c.firebasestorage.app', messagingSenderId: '276281656991', appId: '1:276281656991:web:de242ba22373816c3044aa' };
+  const FLAG = 'pinyinTool.login', SYNC_KEY = 'pinyinTool.sync.';   // SYNC_KEY + uid：{ts: 上次與雲端對齊的時間, on: 是否開同步}
+  function adapterFirebase() {
+    let M;
+    async function load() {
+      if (M) return M;
+      const [app, auth, fs] = await Promise.all([import(FB + 'firebase-app.js'), import(FB + 'firebase-auth.js'), import(FB + 'firebase-firestore.js')]);
+      const a = app.initializeApp(CENTRAL, 'pinyin');
+      M = { auth, fs, au: auth.getAuth(a), db: fs.getFirestore(a) };
+      return M;
+    }
+    const ms = t => t && t.toMillis ? t.toMillis() : (typeof t === 'number' ? t : null);
+    return {
+      async init(cb) { const m = await load(); await m.au.authStateReady(); m.auth.onAuthStateChanged(m.au, u => cb(u && !u.isAnonymous ? { uid: u.uid, email: u.email, emailVerified: u.emailVerified } : null)); },
+      async login() { const m = await load(); await m.auth.signInWithPopup(m.au, new m.auth.GoogleAuthProvider()); },
+      async logout() { const m = await load(); await m.auth.signOut(m.au); },
+      async getPlan(u) { const m = await load(); const d = await m.fs.getDoc(m.fs.doc(m.db, 'site_plans', u.uid)); if (!d.exists()) return null; const x = d.data(); return { plan: x.plan, expiresAt: ms(x.expiresAt) }; },
+      async getSettings(u) { const m = await load(); const d = await m.fs.getDoc(m.fs.doc(m.db, 'pinyin_settings', u.uid)); if (!d.exists()) return null; const x = d.data(); x.updatedAt = ms(x.updatedAt); return x; },
+      async putSettings(u, data) { const m = await load(); await m.fs.setDoc(m.fs.doc(m.db, 'pinyin_settings', u.uid), Object.assign({}, data, { updatedAt: m.fs.serverTimestamp() })); return Date.now(); }
+    };
+  }
+  const adapter = window.__pinyinAdapter || adapterFirebase();
+  const acct = { user: null, plan: null, admin: false, started: false };
+  const lsGet = k => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } };
+  const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+  const fmtDate = ms => { const d = new Date(ms); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+  const planActive = p => !!p && PLAN_OK.indexOf(p.plan) >= 0 && !!p.expiresAt && p.expiresAt > Date.now();
+
+  /* 提示視窗 */
+  function gateShow(title, msg, buttons) {
+    $('#gateTitle').textContent = title; $('#gateMsg').textContent = msg;
+    const box = $('#gateBtns'); box.innerHTML = '';
+    buttons.forEach(b => {
+      const el = document.createElement(b.href ? 'a' : 'button');
+      el.textContent = b.text; if (b.href) { el.href = b.href; el.target = '_blank'; el.rel = 'noopener'; } else el.type = 'button';
+      if (b.go) el.className = 'go';
+      el.addEventListener('click', () => { if (!b.keep) $('#gate').hidden = true; if (b.fn) b.fn(); });
+      box.appendChild(el);
+    });
+    $('#gate').hidden = false;
+  }
+  function gate(what) {
+    const btns = [];
+    if (!acct.user) btns.push({ text: '訂閱者登入', go: true, fn: doLogin });
+    btns.push({ text: '了解訂閱', href: PORTAL, go: !!acct.user });
+    btns.push({ text: '關閉' });
+    gateShow('這是訂閱功能', '「' + what + '」是訂閱版功能。' + (acct.user ? '你目前登入的帳號不是訂閱中。' : '已經訂閱的話，請先登入訂閱帳號。'), btns);
+  }
+  $('#gate').addEventListener('click', e => { if (e.target.id === 'gate') $('#gate').hidden = true; });
+
+  /* 畫面狀態 */
+  function applyAcct() {
+    PRO = acct.admin || planActive(acct.plan);
+    document.body.classList.toggle('free', !PRO);
+    $('#btnLogin').hidden = !!acct.user; $('#btnLogout').hidden = !acct.user;
+    const info = $('#acctInfo'); info.hidden = !acct.user; info.textContent = '';
+    if (acct.user) {
+      info.append(acct.user.email + '　');
+      if (acct.admin) info.append('管理員');
+      else if (PRO) info.append('訂閱中（到期 ' + fmtDate(acct.plan.expiresAt) + '）');
+      else { info.append('免費版　'); const a = document.createElement('a'); a.href = PORTAL; a.target = '_blank'; a.rel = 'noopener'; a.textContent = '了解訂閱'; info.appendChild(a); }
+    }
+    const sg = $('#signText'); sg.readOnly = !PRO; sg.value = PRO ? state.s.signText : DEFAULTS.signText;
+    if (!PRO && curBlock !== 0) curBlock = Math.min(Math.max(curBlock, 0), 0);
+    syncSeg(); render();
+  }
+
+  /* 雲端同步 */
+  const pickCloud = () => ({ s: Object.assign({}, state.s), blocks: state.blocks.map(b => { const o = Object.assign({}, b); delete o.text; return o; }), custom: state.custom || '', manual: Object.assign({}, state.manual) });
+  function applyCloud(d) {
+    for (const k of Object.keys(DEFAULTS)) if (d.s && k in d.s) state.s[k] = d.s[k];
+    state.custom = d.custom || ''; state.manual = d.manual || {};
+    if (Array.isArray(d.blocks) && d.blocks.length) {
+      const old = state.blocks.map(b => b.text);
+      state.blocks = d.blocks.slice(0, 2).map((b, i) => Object.assign(newBlock(), b, { text: old[i] || '' }));
+    }
+    try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {}
+    custom.value = state.custom; signText.value = state.s.signText; $('#sign').checked = !!state.s.sign; $('#guide').checked = !!state.s.guide; $('#cBg').value = state.s.customBg;
+    srcs.forEach((el, k) => { el.value = state.blocks[k] ? state.blocks[k].text : ''; });
+    if (state.custom.trim()) $('#rulesBox').open = true;
+    curBlock = Math.min(Math.max(curBlock, 0), state.blocks.length - 1);
+    syncSeg(); render();
+  }
+  let upTimer = 0, syncOn = false, syncing = false;
+  async function pushNow() {
+    if (!syncOn || !PRO || !acct.user || syncing) return;
+    syncing = true;
+    try { const ts = await adapter.putSettings(acct.user, pickCloud()); lsSet(SYNC_KEY + acct.user.uid, { ts, on: true }); setSyncMsg('已同步到雲端'); }
+    catch (e) { setSyncMsg('雲端同步失敗，設定先存在這台裝置'); console.error(e); }
+    syncing = false;
+  }
+  function setSyncMsg(t) { const el = $('#syncMsg'); if (el) el.textContent = t; }
+  onSaved = () => { if (!syncOn) return; clearTimeout(upTimer); upTimer = setTimeout(pushNow, 1500); };
+  function declineSync() { if (acct.user) lsSet(SYNC_KEY + acct.user.uid, { on: false, asked: true }); updateSyncBtn(); }
+  function updateSyncBtn() { const b = $('#btnSync'); b.hidden = !(PRO && acct.user); b.textContent = '雲端同步：' + (syncOn ? '開' : '關'); if (!syncOn) setSyncMsg(''); }
+  $('#btnSync').onclick = () => {
+    if (!acct.user || !PRO) return;
+    if (syncOn) { syncOn = false; declineSync(); toast('已關閉雲端同步（雲端的資料保留）'); }
+    else { lsSet(SYNC_KEY + acct.user.uid, {}); startSync(); }
+  };
+  async function startSync() {
+    syncOn = false; updateSyncBtn();
+    if (!PRO || !acct.user) return;
+    const mark = lsGet(SYNC_KEY + acct.user.uid) || {};
+    if (!mark.on && mark.asked) return;   // 以前選過「先不要同步」：不再問，要用的話按「雲端同步」
+    let cloud = null;
+    try { cloud = await adapter.getSettings(acct.user); } catch (e) { console.error(e); setSyncMsg('讀不到雲端設定，先用這台裝置的設定'); return; }
+    if (mark.on) {   // 以前選過同步：雲端比較新就套用雲端，否則把這台的上傳
+      syncOn = true; updateSyncBtn();
+      if (cloud && cloud.updatedAt && cloud.updatedAt > (mark.ts || 0)) { applyCloud(cloud); lsSet(SYNC_KEY + acct.user.uid, { ts: cloud.updatedAt, on: true }); setSyncMsg('已套用雲端的設定'); }
+      else onSaved();
+      return;
+    }
+    // 第一次：問清楚，不直接覆蓋
+    if (cloud) gateShow('雲端已有設定', '要用雲端的設定嗎？選「保留這台」會用這台目前的設定蓋掉雲端。', [
+      { text: '用雲端的', go: true, fn: () => { syncOn = true; updateSyncBtn(); applyCloud(cloud); lsSet(SYNC_KEY + acct.user.uid, { ts: cloud.updatedAt || Date.now(), on: true }); setSyncMsg('已套用雲端的設定'); } },
+      { text: '保留這台', fn: () => { syncOn = true; updateSyncBtn(); pushNow(); } },
+      { text: '先不要同步', fn: declineSync }]);
+    else gateShow('要同步到雲端嗎？', '把這台的設定、署名、自訂讀音規則存到你的訂閱帳號，換裝置登入也能用。文字框裡的內容不會上傳。', [
+      { text: '同步', go: true, fn: () => { syncOn = true; updateSyncBtn(); pushNow(); } },
+      { text: '先不要', fn: declineSync }]);
+  }
+
+  /* 登入、登出 */
+  function errText(e) {
+    const c = String((e && e.code) || '');
+    if (c.includes('popup')) return '登入視窗被擋住了，請允許彈出視窗後再試一次';
+    if (c.includes('cancelled') || c.includes('closed')) return '登入已取消';
+    return '登入失敗：' + ((e && e.message) || e);
+  }
+  async function doLogin() { try { await adapter.login(); } catch (e) { toast(errText(e)); } }
+  async function onUser(u) {
+    acct.user = u; acct.plan = null; acct.admin = false; syncOn = false;
+    if (u) {
+      lsSet(FLAG, 1);
+      acct.admin = u.email === ADMIN_EMAIL && u.emailVerified === true;
+      if (!acct.admin) { try { acct.plan = await adapter.getPlan(u); } catch (e) { console.error(e); toast('讀不到訂閱資料，先當免費版使用'); } }
+    }
+    applyAcct();
+    if (u) startSync(); else updateSyncBtn();
+  }
+  function startAuth() { if (acct.started) return; acct.started = true; adapter.init(onUser).catch(e => { console.error(e); acct.started = false; toast(errText(e)); }); }
+  $('#btnLogin').onclick = () => { startAuth(); doLogin(); };
+  $('#btnLogout').onclick = async () => { try { await adapter.logout(); } catch (e) {} try { localStorage.removeItem(FLAG); } catch (e) {} };
+  if (lsGet(FLAG) || window.__pinyinAdapter) startAuth();   // 上次登入過：自動接回；沒登入過就完全不載入 Firebase
+  applyAcct();
+
   render();
-  window.__pinyinTool = { state, render, getText, getBlob, hits: () => hits, box: () => blockBoxes, sign: () => signBox, drag: () => drag };
+  window.__pinyinTool = { state, render, isPro: () => PRO, getText, getBlob, hits: () => hits, box: () => blockBoxes, sign: () => signBox, drag: () => drag };
 })();
 </script>
 </body>
