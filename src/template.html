@@ -60,7 +60,6 @@ textarea:focus,input:focus{outline:2px solid var(--ink);outline-offset:1px}
 .group{margin:16px 0 0}
 .boxlab{display:flex;justify-content:space-between;align-items:baseline;margin:14px 0 8px;font-size:14px;font-weight:600;color:var(--body)}
 .boxlab:first-of-type{margin-top:0}
-.note{font-size:13px;color:var(--muted);margin-left:auto}
 .blockset{margin-top:10px;padding-top:2px;border-top:1px solid var(--rule)}
 #imgBox .group{margin-top:8px}
 #imgBox .group>.lab{margin-bottom:4px}
@@ -188,8 +187,8 @@ code{background:var(--bg);border:1px solid var(--line);border-radius:3px;padding
       <button class="mini" id="btnToTrad" type="button">轉成繁體</button>
       <button class="mini" id="btnToSimp" type="button">转成简体</button>
     </div>
-    <div class="row"><button class="mini" id="btnAdd" type="button">＋增加文字框</button><span class="note" id="activeNote" hidden>上面的按鈕會作用在最後點過的文字框</span></div>
-    <div class="group"><span class="lab">標音方式（圖片和文字版都會換）</span>
+    <div class="row"><button class="mini" id="btnAdd" type="button">＋增加文字框</button></div>
+    <div class="group">
       <div class="seg" data-key="script">
         <button type="button" data-val="pinyin">拼音</button><button type="button" data-val="zhuyin">注音</button>
       </div></div>
@@ -631,7 +630,7 @@ code{background:var(--bg);border:1px solid var(--line);border-radius:3px;padding
     $('.stage').classList.toggle('clear', state.s.theme === 'clear');
     $('#customColors').hidden = state.s.theme !== 'custom';
     const two = state.blocks.length > 1;
-    $('#box2').hidden = !two; $('#lab1').hidden = !two; $('#btnAdd').hidden = two; $('#activeNote').hidden = !two;
+    $('#box2').hidden = !two; $('#lab1').hidden = !two; $('#btnAdd').hidden = two;
     $('#blockSelGroup').hidden = !two;
     $('#textColors').hidden = state.blocks[Math.max(curBlock, 0)].colorOn !== 'on';
     document.querySelectorAll('.boxlab').forEach((el, k) => el.style.color = two && k === activeBox ? 'var(--ink)' : '');
