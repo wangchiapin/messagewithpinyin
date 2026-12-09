@@ -129,6 +129,15 @@ code{background:var(--bg);border:1px solid var(--line);border-radius:3px;padding
   .bar .in{max-width:none}
   .duo{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start;margin-top:28px}
   .duo .card{margin:0}
+  .trio{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;align-items:start;margin-top:16px}
+  .trio .card{margin:0}
+  /* 底部按鈕列：五顆同樣的大按鈕排成一排 */
+  .bar .in{grid-template-columns:repeat(5,1fr);gap:10px}
+  .big2,.small3{display:contents}
+  .bar .btn.link{border:1.5px solid var(--ink);background:var(--field);border-radius:4px;min-height:52px;
+    font:700 16.5px var(--sans);letter-spacing:.06em;text-decoration:none;padding:0}
+  .bar .btn.link:active{background:var(--panel);color:var(--ink)}
+  #btnCopyTxt{order:1} #btnShareTxt{order:2} #btnCopyImg{order:3} #btnDownload{order:4} #btnShareImg{order:5}
 }
 @media (max-width:380px){ h1{font-size:38px} .wrap{padding:0 18px} .bar{padding-left:18px;padding-right:18px} }
 </style>
@@ -157,6 +166,7 @@ code{background:var(--bg);border:1px solid var(--line);border-radius:3px;padding
       </div></div>
   </section>
 
+
   <section class="card">
     <h2><span>圖片預覽</span><span class="no">02 / 05</span></h2>
     <div class="stage">
@@ -175,6 +185,7 @@ code{background:var(--bg);border:1px solid var(--line);border-radius:3px;padding
   </section>
   </div>
 
+  <div class="trio">
   <section class="card">
     <details id="txtBox">
     <summary><span>文字版</span><span class="no">03 / 05</span></summary>
@@ -239,6 +250,7 @@ code{background:var(--bg);border:1px solid var(--line);border-radius:3px;padding
       </div>
     </details>
   </section>
+  </div>
 </div>
 
 <div class="bar off" id="bar">
