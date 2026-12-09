@@ -49,8 +49,8 @@ textarea:focus,input:focus{outline:2px solid var(--ink);outline-offset:1px}
 .mini:disabled{opacity:.45}
 
 .stage{position:relative;background:var(--field);border:1px solid var(--line)}
-#guideBox{position:absolute;top:0;right:0;bottom:0;left:0;pointer-events:none;overflow:hidden}
-#guideBox i{position:absolute;background:rgba(30,28,26,.16)}
+#guideBox,#guideBox2{position:absolute;top:0;right:0;bottom:0;left:0;pointer-events:none;overflow:hidden}
+#guideBox i,#guideBox2 i{position:absolute;background:rgba(30,28,26,.16)}
 .stage.clear{background:repeating-conic-gradient(#E4DFD7 0 25%,#FBFAF7 0 50%) 0 0/20px 20px}
 .stage canvas{display:block;width:100%;height:auto;cursor:pointer}
 #empty{padding:48px 20px;text-align:center;color:var(--muted);font-size:14.5px;line-height:1.8}
@@ -122,6 +122,7 @@ code{background:var(--bg);border:1px solid var(--line);border-radius:3px;padding
   transition:opacity .2s,transform .2s;z-index:30;max-width:90vw;text-align:center}
 #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 
+#pvMirror{display:none}
 /* 電腦版：全版面，輸入與預覽左右兩欄 */
 @media (min-width:900px){
   .wrap{max-width:none;padding:0 40px}
@@ -131,6 +132,11 @@ code{background:var(--bg);border:1px solid var(--line);border-radius:3px;padding
   .duo .card{margin:0}
   .trio{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;align-items:start;margin-top:16px}
   .trio .card{margin:0}
+  /* 打開 04 圖片設定時：右邊那欄（05 的位置）改放同步預覽，05 先收起來 */
+  .trio:has(#imgBox[open]) #rulesCard{display:none}
+  .trio:has(#imgBox[open]) #pvMirror{display:block;position:sticky;top:20px}
+  #stage2{width:fit-content;max-width:100%;margin:0 auto}
+  #stage2 canvas{width:min(100%,calc((100vh - 260px) * var(--r,1)));height:auto;cursor:move}
   /* 底部按鈕列：五顆同樣的大按鈕排成一排 */
   .bar .in{grid-template-columns:repeat(5,1fr);gap:10px}
   .big2,.small3{display:contents}
@@ -238,7 +244,7 @@ code{background:var(--bg);border:1px solid var(--line);border-radius:3px;padding
     </details>
   </section>
 
-  <section class="card">
+  <section class="card" id="rulesCard">
     <details id="rulesBox">
       <summary><span>自訂讀音規則</span><span class="no">05 / 05</span></summary>
       <div class="inner">
@@ -249,6 +255,15 @@ code{background:var(--bg);border:1px solid var(--line);border-radius:3px;padding
           <div class="inner"><pre class="rules" id="builtin"></pre></div></details>
       </div>
     </details>
+  </section>
+
+  <section class="card" id="pvMirror" aria-label="圖片預覽（同步）">
+    <h2><span>圖片預覽</span><span class="no">同步</span></h2>
+    <div class="stage" id="stage2">
+      <canvas id="cv2" hidden aria-label="加了拼音的圖片（同步預覽）"></canvas>
+      <div id="guideBox2" hidden></div>
+    </div>
+    <p class="hint">這裡和上面的預覽是同一張圖，可以直接拖曳文字。要改讀音請回上面的預覽點字。</p>
   </section>
   </div>
 </div>
@@ -328,6 +343,19 @@ code{background:var(--bg);border:1px solid var(--line);border-radius:3px;padding
   const CLOSE = /^[，。、；：！？）」』》〉”’,.;:!?)\]]$/;
   const OPEN = /^[（「『《〈“‘(\[]$/;
   const cv = $('#cv'), ctx = cv.getContext('2d');
+  const cv2 = $('#cv2'), ctx2 = cv2.getContext('2d');
+  // 電腦版打開「圖片設定」時右邊的同步預覽：把上面那張圖複製過去
+  function syncMirror() {
+    cv2.hidden = cv.hidden;
+    if (!cv.hidden && cv.width && cv.height) {
+      if (cv2.width !== cv.width || cv2.height !== cv.height) { cv2.width = cv.width; cv2.height = cv.height; }
+      cv2.style.setProperty('--r', cv.width / cv.height);
+      ctx2.clearRect(0, 0, cv2.width, cv2.height); ctx2.drawImage(cv, 0, 0);
+    }
+    $('#stage2').classList.toggle('clear', state.s.theme === 'clear');
+    const g = $('#guideBox'), g2 = $('#guideBox2');
+    g2.hidden = g.hidden; g2.innerHTML = g.innerHTML;
+  }
   let hits = [], blobPromise = Promise.resolve(null), analysis = null, tooLong = false, blockBox = null, drag = null, suppressClick = false;
 
   function draw() {
@@ -522,6 +550,9 @@ code{background:var(--bg);border:1px solid var(--line);border-radius:3px;padding
     $('#txtOut').textContent = Engine.textOutput(analysis.lines, state.s.mode, state.s.script);
     updateRuleMsg();
   }
+  { const _draw = draw, _guide = updateGuide;
+    draw = function () { _draw.apply(this, arguments); syncMirror(); };
+    updateGuide = function () { _guide.apply(this, arguments); syncMirror(); }; }
   function updateRuleMsg() {
     const el = $('#ruleMsg');
     if (!analysis) return;
@@ -597,19 +628,19 @@ code{background:var(--bg);border:1px solid var(--line);border-radius:3px;padding
   sign.onchange = () => { state.s.sign = sign.checked; save(); render(); };
 
   /* ---------- 拖曳移動文字（固定尺寸時） ---------- */
-  function canvasPt(cx, cy) { const r = cv.getBoundingClientRect(); return { x: (cx - r.left) * cv.width / r.width, y: (cy - r.top) * cv.height / r.height }; }
-  function dragStart(cx, cy) {
+  function canvasPt(cx, cy, el) { el = el || cv; const r = el.getBoundingClientRect(); return { x: (cx - r.left) * cv.width / r.width, y: (cy - r.top) * cv.height / r.height }; }
+  function dragStart(cx, cy, el) {
     if (!blockBox || cv.hidden) return false;
-    const p = canvasPt(cx, cy), b = blockBox, m = 36;
+    const p = canvasPt(cx, cy, el), b = blockBox, m = 36;
     if (p.x < b.x - m || p.x > b.x + b.w + m || p.y < b.y - m || p.y > b.y + b.h + m) return false;
-    drag = { cx: cx, cy: cy, sx: p.x, sy: p.y, px0: state.s.px || 0, py0: state.s.py || 0, moved: false, raf: 0 };
+    drag = { el: el, cx: cx, cy: cy, sx: p.x, sy: p.y, px0: state.s.px || 0, py0: state.s.py || 0, moved: false, raf: 0 };
     return true;
   }
   function dragMove(cx, cy) {
     if (!drag) return;
     if (!drag.moved && Math.hypot(cx - drag.cx, cy - drag.cy) < 8) return;   // 沒移動多少就當作點一下
     drag.moved = true;
-    const p = canvasPt(cx, cy), fixedH = RATIO_H[state.s.ratio];
+    const p = canvasPt(cx, cy, drag.el), fixedH = RATIO_H[state.s.ratio];
     if (!fixedH) return;
     state.s.px = drag.px0 + (p.x - drag.sx) / W; state.s.py = drag.py0 + (p.y - drag.sy) / fixedH;
     if (!drag.raf) drag.raf = requestAnimationFrame(() => { if (drag) { drag.raf = 0; draw(); } });
@@ -623,10 +654,12 @@ code{background:var(--bg);border:1px solid var(--line);border-radius:3px;padding
       draw(); save();
     }
   }
-  cv.addEventListener('touchstart', e => { if (e.touches.length === 1) dragStart(e.touches[0].clientX, e.touches[0].clientY); }, { passive: true });
-  cv.addEventListener('touchmove', e => { if (drag) { e.preventDefault(); dragMove(e.touches[0].clientX, e.touches[0].clientY); } }, { passive: false });
-  cv.addEventListener('touchend', dragEnd); cv.addEventListener('touchcancel', dragEnd);
-  cv.addEventListener('mousedown', e => { if (e.button === 0) dragStart(e.clientX, e.clientY); });
+  [cv, cv2].forEach(el => {
+    el.addEventListener('touchstart', e => { if (e.touches.length === 1) dragStart(e.touches[0].clientX, e.touches[0].clientY, el); }, { passive: true });
+    el.addEventListener('touchmove', e => { if (drag) { e.preventDefault(); dragMove(e.touches[0].clientX, e.touches[0].clientY); } }, { passive: false });
+    el.addEventListener('touchend', dragEnd); el.addEventListener('touchcancel', dragEnd);
+    el.addEventListener('mousedown', e => { if (e.button === 0) dragStart(e.clientX, e.clientY, el); });
+  });
   window.addEventListener('mousemove', e => { if (drag) dragMove(e.clientX, e.clientY); });
   window.addEventListener('mouseup', dragEnd);
   $('#btnCenter').onclick = () => { state.s.px = 0; state.s.py = 0; save(); render(); toast('文字已置中'); };
