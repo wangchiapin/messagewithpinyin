@@ -48,6 +48,8 @@ textarea:focus,input:focus{outline:2px solid var(--ink);outline-offset:1px}
 .mini:active{color:var(--accent);border-color:var(--accent)}
 .mini:disabled{opacity:.45}
 
+#pvMirror,.card:has(.stage){-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.stage canvas{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 .stage{position:relative;background:var(--field);border:1px solid var(--line)}
 #guideBox,#guideBox2{position:absolute;top:0;right:0;bottom:0;left:0;pointer-events:none;overflow:hidden}
 #guideBox i,#guideBox2 i{position:absolute;background:rgba(30,28,26,.16)}
@@ -151,7 +153,7 @@ body.free #custom,body.free #signText{cursor:pointer;background:var(--panel)}
 #gate h3{margin:0 0 10px;font:800 20px var(--sans);color:var(--ink)}
 #gate p{margin:0 0 16px;font-size:15px;line-height:1.6;color:var(--body)}
 #gate .gate-btns{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
-#gate .gate-btns button,#gate .gate-btns a{border:1.5px solid var(--ink);background:var(--field);color:var(--ink);border-radius:4px;min-height:44px;padding:0 16px;font:700 15px var(--sans);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}
+#gate .gate-btns button,#gate .gate-btns a{border:1.5px solid var(--ink);background:var(--field);color:var(--ink);border-radius:4px;min-height:44px;padding:0 8px;font:700 15px var(--sans);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;flex:1 1 auto}
 #gate .gate-btns .go{background:var(--ink);color:#fff}
 /* 電腦版：全版面，輸入與預覽左右兩欄 */
 @media (min-width:900px){
@@ -779,7 +781,7 @@ const Engine = (function () {
   };
   const SIZES = { s: 52, m: 68, l: 88 };
   const HANF = {
-    kai: '"Kaiti TC","BiauKai","DFKai-SB","標楷體","KaiTi","STKaiti","Noto Serif TC","Noto Serif CJK TC",serif',
+    kai: '"Kaiti TC","BiauKai","DFKai-SB","標楷體","KaiTi","STKaiti","LXGW WenKai TC","Noto Serif TC","Noto Serif CJK TC",serif',
     hei: '"PingFang TC","Noto Sans TC","Microsoft JhengHei","Noto Sans CJK TC","Heiti TC",sans-serif'
   };
   const PYF = '"Segoe UI","Helvetica Neue","Noto Sans","Arial",sans-serif';
@@ -1022,6 +1024,23 @@ const Engine = (function () {
   }
 
   /* ---------- 更新畫面 ---------- */
+  /* 楷體網路字型：手機（iPhone、Android）和其他沒有楷體的裝置才載入「霞鶩文楷 TC」；只下載用到的字。Windows、Mac 用系統自己的楷體 */
+  const NEED_WEBKAI = !(/Windows NT/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && (navigator.maxTouchPoints || 0) < 2));
+  let kaiLink = null; const kaiAsked = new Set();
+  function ensureKai() {
+    if (!NEED_WEBKAI || !effBlocks().some(b => b.font === 'kai' && b.text.trim())) return;
+    if (!kaiLink) {
+      kaiLink = document.createElement('link'); kaiLink.rel = 'stylesheet';
+      kaiLink.href = 'https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@400&display=swap';
+      document.head.appendChild(kaiLink);
+    }
+    const txt = effBlocks().filter(b => b.font === 'kai').map(b => b.text).join('');
+    const fresh = [...new Set(txt)].filter(c => c.trim() && !kaiAsked.has(c));
+    if (!fresh.length || !document.fonts || !document.fonts.load) return;
+    fresh.forEach(c => kaiAsked.add(c));
+    const go = () => document.fonts.load('40px "LXGW WenKai TC"', fresh.join('')).then(() => { if (document.fonts.check('40px "LXGW WenKai TC"', fresh.join(''))) draw(); }).catch(() => {});
+    if (kaiLink.sheet) go(); else kaiLink.addEventListener('load', go, { once: true });
+  }
   function render() {
     $('.stage').classList.toggle('clear', effS().theme === 'clear');
     $('#customColors').hidden = !PRO || state.s.theme !== 'custom';
@@ -1040,7 +1059,7 @@ const Engine = (function () {
     $('#resetLine').hidden = !n;
     $('#resetInfo').textContent = '已手動修改 ' + n + ' 處讀音';
     if (empty) { $('#txtOut').textContent = ''; blockBoxes = []; lay = []; hits = []; updateRuleMsg(); updateGuide(); return; }
-    draw();
+    draw(); ensureKai();
     updateGuide();
     $('#txtOut').textContent = getText();
     updateRuleMsg();
@@ -1159,7 +1178,7 @@ const Engine = (function () {
   function canvasPt(cx, cy, el) { el = el || cv; const r = el.getBoundingClientRect(); return { x: (cx - r.left) * cv.width / r.width, y: (cy - r.top) * cv.height / r.height }; }
   function dragStart(cx, cy, el) {
     if (cv.hidden) return false;
-    const p = canvasPt(cx, cy, el), m = 36;
+    const p = canvasPt(cx, cy, el), m = 80;   // 手指比滑鼠粗：框外 80 單位（手機上約 25 像素）也算點到
     if (signBox && p.x >= signBox.x - m && p.x <= signBox.x + signBox.w + m && p.y >= signBox.y - m && p.y <= signBox.y + signBox.h + m) {
       drag = { el: el, kind: 'sign', cx: cx, cy: cy, sx: p.x, sy: p.y, px0: state.s.sx || 0, py0: state.s.sy || 0, moved: false, raf: 0 };
       return true;
@@ -1201,6 +1220,7 @@ const Engine = (function () {
     el.addEventListener('touchmove', e => { if (drag) { e.preventDefault(); dragMove(e.touches[0].clientX, e.touches[0].clientY); } }, { passive: false });
     el.addEventListener('touchend', dragEnd); el.addEventListener('touchcancel', dragEnd);
     el.addEventListener('mousedown', e => { if (e.button === 0) dragStart(e.clientX, e.clientY, el); });
+    el.addEventListener('selectstart', e => e.preventDefault()); el.addEventListener('contextmenu', e => e.preventDefault());   // 手機長按不要選字、不要跳選單
   });
   window.addEventListener('mousemove', e => { if (drag) dragMove(e.clientX, e.clientY); });
   window.addEventListener('mouseup', dragEnd);
@@ -1346,7 +1366,7 @@ const Engine = (function () {
       async logout() { const m = await load(); await m.auth.signOut(m.au); },
       async getPlan(u) { const m = await load(); const d = await m.fs.getDoc(m.fs.doc(m.db, 'site_plans', u.uid)); if (!d.exists()) return null; const x = d.data(); return { plan: x.plan, expiresAt: ms(x.expiresAt) }; },
       async getSettings(u) { const m = await load(); const d = await m.fs.getDoc(m.fs.doc(m.db, 'pinyin_settings', u.uid)); if (!d.exists()) return null; const x = d.data(); x.updatedAt = ms(x.updatedAt); return x; },
-      async putSettings(u, data) { const m = await load(); await m.fs.setDoc(m.fs.doc(m.db, 'pinyin_settings', u.uid), Object.assign({}, data, { updatedAt: m.fs.serverTimestamp() })); return Date.now(); }
+      async putSettings(u, data) { const m = await load(); const ref = m.fs.doc(m.db, 'pinyin_settings', u.uid); await m.fs.setDoc(ref, Object.assign({}, data, { updatedAt: m.fs.serverTimestamp() })); const d = await m.fs.getDoc(ref); return d.exists() ? ms(d.data().updatedAt) : Date.now(); }
     };
   }
   const adapter = window.__pinyinAdapter || adapterFirebase();
@@ -1412,14 +1432,30 @@ const Engine = (function () {
     syncSeg(); render();
   }
   let upTimer = 0, syncOn = false, syncing = false;
-  async function pushNow() {
+  async function pushNow(force) {
     if (!syncOn || !PRO || !acct.user || syncing) return;
     syncing = true;
-    try { const ts = await adapter.putSettings(acct.user, pickCloud()); lsSet(SYNC_KEY + acct.user.uid, { ts, on: true }); setSyncMsg('已同步到雲端'); }
+    try {
+      const cloud = await adapter.getSettings(acct.user), mark = lsGet(SYNC_KEY + acct.user.uid) || {};
+      if (!force && cloud && cloud.updatedAt && cloud.updatedAt > (mark.ts || 0)) {   // 另一台剛改過：先套用雲端的，不蓋掉
+        applyCloud(cloud); lsSet(SYNC_KEY + acct.user.uid, { ts: cloud.updatedAt, on: true }); setSyncMsg('另一台剛改過設定，已套用雲端的版本，請再調整一次'); syncing = false; return;
+      }
+      const ts = await adapter.putSettings(acct.user, pickCloud()); lsSet(SYNC_KEY + acct.user.uid, { ts, on: true }); setSyncMsg('已同步到雲端'); }
     catch (e) { setSyncMsg('雲端同步失敗，設定先存在這台裝置'); console.error(e); }
     syncing = false;
   }
   function setSyncMsg(t) { const el = $('#syncMsg'); if (el) el.textContent = t; }
+  let lastPull = 0;
+  async function pullIfNewer() {   // 切回這個頁面時，雲端有更新的設定就先套用
+    if (!syncOn || !PRO || !acct.user || syncing || Date.now() - lastPull < 15000) return;
+    lastPull = Date.now();
+    try {
+      const cloud = await adapter.getSettings(acct.user), mark = lsGet(SYNC_KEY + acct.user.uid) || {};
+      if (cloud && cloud.updatedAt && cloud.updatedAt > (mark.ts || 0)) { applyCloud(cloud); lsSet(SYNC_KEY + acct.user.uid, { ts: cloud.updatedAt, on: true }); setSyncMsg('已套用另一台的新設定'); }
+    } catch (e) { console.error(e); }
+  }
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') pullIfNewer(); });
+  window.addEventListener('focus', pullIfNewer);
   onSaved = () => { if (!syncOn) return; clearTimeout(upTimer); upTimer = setTimeout(pushNow, 1500); };
   function declineSync() { if (acct.user) lsSet(SYNC_KEY + acct.user.uid, { on: false, asked: true }); updateSyncBtn(); }
   function updateSyncBtn() { const b = $('#btnSync'); b.hidden = !(PRO && acct.user); b.textContent = '雲端同步：' + (syncOn ? '開' : '關'); if (!syncOn) setSyncMsg(''); }
@@ -1444,7 +1480,7 @@ const Engine = (function () {
     // 第一次：問清楚，不直接覆蓋
     if (cloud) gateShow('雲端已有設定', '要用雲端的設定嗎？選「保留這台」會用這台目前的設定蓋掉雲端。', [
       { text: '用雲端的', go: true, fn: () => { syncOn = true; updateSyncBtn(); applyCloud(cloud); lsSet(SYNC_KEY + acct.user.uid, { ts: cloud.updatedAt || Date.now(), on: true }); setSyncMsg('已套用雲端的設定'); } },
-      { text: '保留這台', fn: () => { syncOn = true; updateSyncBtn(); pushNow(); } },
+      { text: '保留這台', fn: () => { syncOn = true; updateSyncBtn(); pushNow(true); } },
       { text: '先不要同步', fn: declineSync }]);
     else gateShow('要同步到雲端嗎？', '把這台的設定、署名、自訂讀音規則存到你的訂閱帳號，換裝置登入也能用。文字框裡的內容不會上傳。', [
       { text: '同步', go: true, fn: () => { syncOn = true; updateSyncBtn(); pushNow(); } },

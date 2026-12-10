@@ -45,6 +45,7 @@ const gateOpen = page => page.$eval('#gate', e => !e.hidden);
 const gateText = page => page.$eval('#gate', e => e.textContent);
 const pixel = page => page.evaluate(() => { const c = document.getElementById('cv'); const d = c.getContext('2d').getImageData(4, 4, 1, 1).data; return [d[0], d[1], d[2]]; });
 const openRules = async page => { await page.evaluate(() => { document.querySelector('#imgBox').open = false; }); if (!(await page.$eval('#rulesBox', e => e.open))) await page.click('#rulesBox summary'); };
+const setSign = (page, v) => page.evaluate(v => { const e = document.getElementById('signText'); e.value = v; e.dispatchEvent(new Event('input', { bubbles: true })); }, v);
 const wait = ms => new Promise(r => setTimeout(r, ms));
 
 (async () => {
@@ -176,6 +177,66 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
     const { page, ctx } = await open(browser, cfg, { 'pinyinTool.sync.u1': JSON.stringify({ ts: Date.now() - 100000, on: true }) });
     await wait(600);
     ok(await page.evaluate(() => __pinyinTool.state.s.signText) === '@別台改的', '雲端比較新：直接套用'); ok(!(await gateOpen(page)), '不再詢問'); await ctx.close(); }
+
+  console.log('\n[雲端同步] 兩台裝置：不互相蓋掉');
+  { const U = { uid: 'u1', email: 'teacher@example.com', emailVerified: true }, T0 = Date.now() - 60000;
+    const base = () => ({ user: U, plan: { plan: 'year', expiresAt: FUTURE }, cloud: { s: { signText: '@原本' }, blocks: [{}], custom: '', manual: {}, updatedAt: T0 } });
+    const ls = { 'pinyinTool.sync.u1': JSON.stringify({ ts: T0, on: true }) };
+    { const { page, ctx, errors } = await open(browser, base(), ls); await wait(2300);
+      const n0 = await page.evaluate(() => (window.__puts || []).length);
+      await page.evaluate(() => { __cfg.cloud = { s: { signText: '@別台改的' }, blocks: [{}], custom: '', manual: {}, updatedAt: Date.now() + 1000 }; });
+      await setSign(page, '@這台改的'); await wait(2200);
+      ok(await page.evaluate(() => (window.__puts || []).length) === n0, '上傳前發現雲端比較新：不上傳、不蓋掉別台');
+      ok(await page.evaluate(() => __pinyinTool.state.s.signText) === '@別台改的', '改套用雲端的版本');
+      ok((await page.$eval('#syncMsg', e => e.textContent)).includes('另一台剛改過'), '畫面提示請再調整一次');
+      await setSign(page, '@再改一次'); await wait(2200);
+      ok(await page.evaluate(() => (window.__puts || []).length) === n0 + 1 && await page.evaluate(() => __cfg.cloud.s.signText) === '@再改一次', '再改一次就正常上傳');
+      ok(errors.length === 0, '沒有頁面錯誤', errors); await ctx.close(); }
+    { const { page, ctx } = await open(browser, base(), ls); await wait(2300);
+      await page.evaluate(() => { __cfg.cloud = { s: { signText: '@切回來要看到' }, blocks: [{}], custom: '', manual: {}, updatedAt: Date.now() + 1000 }; window.dispatchEvent(new Event('focus')); }); await wait(500);
+      ok(await page.evaluate(() => __pinyinTool.state.s.signText) === '@切回來要看到', '切回這個頁面時，雲端有新設定就先套用'); await ctx.close(); }
+    { const cfg = base(); cfg.cloud.updatedAt = Date.now() + 5000;
+      const { page, ctx } = await open(browser, cfg, {}); await page.waitForSelector('#gate:not([hidden])');
+      await setSign(page, '@保留這台的'); await page.click('#gateBtns >> text=保留這台'); await wait(500);
+      ok(await page.evaluate(() => __cfg.cloud.s.signText) === '@保留這台的', '第一次選「保留這台」：確實用這台蓋掉雲端'); await ctx.close(); }
+  }
+
+  console.log('\n[手機版面] 「雲端已有設定」三個按鈕同一排；預覽圖不會被選字');
+  { const cfg = { user: { uid: 'u1', email: 'teacher@example.com', emailVerified: true }, plan: { plan: 'year', expiresAt: FUTURE },
+      cloud: { s: {}, blocks: [{}], custom: '', manual: {}, updatedAt: Date.now() } };
+    const { page, ctx } = await open(browser, cfg, {}); await page.waitForSelector('#gate:not([hidden])');
+    for (const w of [393, 375, 360]) {
+      await page.setViewportSize({ width: w, height: 800 }); await wait(150);
+      const tops = await page.$$eval('#gateBtns button', bs => bs.map(b => Math.round(b.getBoundingClientRect().top)));
+      ok(tops.length === 3 && new Set(tops).size === 1, w + ' 寬：三個按鈕在同一排', tops);
+    }
+    await page.click('#gateBtns >> text=先不要同步'); await page.fill('#src', '我是台灣人');
+    const us = await page.$eval('#cv', e => getComputedStyle(e).userSelect + '|' + (getComputedStyle(e).webkitTouchCallout || 'none'));
+    ok(us.startsWith('none'), '預覽圖不能選字', us);
+    const prevented = await page.$eval('#cv', e => { const ev = new Event('selectstart', { cancelable: true }); e.dispatchEvent(ev); return ev.defaultPrevented; });
+    ok(prevented, '長按選字被擋下');
+    await ctx.close(); }
+
+  console.log('\n[楷體字型] 手機載入網路楷體，Windows／Mac 用系統的');
+  { const UAS = { iPhone: ['Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1', true],
+      Android: ['Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Mobile Safari/537.36', true],
+      Windows: ['Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36', false],
+      Mac: ['Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15', false] };
+    for (const [name, [ua, want]] of Object.entries(UAS)) {
+      const ctx = await browser.newContext({ userAgent: ua, viewport: { width: 393, height: 800 } }); const page = await ctx.newPage();
+      await page.route('https://fonts.googleapis.com/**', r => r.fulfill({ status: 200, contentType: 'text/css', body: '/* stub */' }));
+      await page.goto('http://127.0.0.1:' + server.address().port + '/index.html'); await page.waitForSelector('#src');
+      ok(!(await page.$('link[href*="LXGW"]')), name + '：沒打字前不載入字型');
+      await page.fill('#src', '我是楷體'); await wait(400);
+      const has = !!(await page.$('link[href*="LXGW"]'));
+      ok(has === want, name + (want ? '：打字後載入霞鶩文楷' : '：不載入，用系統楷體'), has);
+      if (want) { await page.click('#fontSeg [data-val=hei]').catch(() => {}); }
+      await ctx.close(); }
+    const ctx = await browser.newContext({ userAgent: UAS.iPhone[0], viewport: { width: 393, height: 800 } }); const page = await ctx.newPage();
+    await page.route('https://fonts.googleapis.com/**', r => r.fulfill({ status: 200, contentType: 'text/css', body: '/* stub */' }));
+    await page.goto('http://127.0.0.1:' + server.address().port + '/index.html'); await page.waitForSelector('#src');
+    await page.evaluate(() => { document.querySelector('[data-val=hei]').click(); }); await page.fill('#src', '黑體不載入'); await wait(300);
+    ok(!(await page.$('link[href*="LXGW"]')), 'iPhone：選黑體時不載入楷體字型'); await ctx.close(); }
 
   console.log('\n[過期後] 不讀、不寫雲端');
   { const cfg = { user: { uid: 'u1', email: 'teacher@example.com', emailVerified: true }, plan: { plan: 'year', expiresAt: PAST },
